@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ghatal Monitor — Hometown Watch</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="root">
+
+    <!-- HEADER -->
+    <div class="header">
+      <div class="header-left">
+        <h1>GHATAL MONITOR</h1>
+        <p>GHATAL · PASCHIM MEDINIPUR · WEST BENGAL · 22.6667°N 87.7167°E</p>
+      </div>
+      <div class="header-right">
+        <div class="live-badge" id="live-badge">
+          <div class="live-dot" id="live-dot"></div>
+          <span id="live-label">OFFLINE</span>
+        </div>
+        <div class="last-update">Last updated: <span id="last-update">--</span></div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="map-container">
+      <div id="map"></div>
+      <div class="map-overlay">📡 SATELLITE VIEW · GHATAL REGION</div>
+      <div class="map-overlay-br" id="map-weather-tag">🌤 Loading weather...</div>
+    </div>
+
+    <!-- WEATHER ROW -->
+    <div class="weather-grid">
+      <div class="weather-card">
+        <div class="weather-icon">🌡️</div>
+        <div class="weather-val" id="temp">--</div>
+        <div class="weather-unit">°C</div>
+        <div class="weather-label">TEMPERATURE</div>
+      </div>
+      <div class="weather-card">
+        <div class="weather-icon">💧</div>
+        <div class="weather-val" id="humidity">--</div>
+        <div class="weather-unit">%</div>
+        <div class="weather-label">HUMIDITY</div>
+      </div>
+      <div class="weather-card">
+        <div class="weather-icon">🌧️</div>
+        <div class="weather-val" id="rain">--</div>
+        <div class="weather-unit">mm/h</div>
+        <div class="weather-label">RAINFALL</div>
+      </div>
+      <div class="weather-card">
+        <div class="weather-icon">💨</div>
+        <div class="weather-val" id="wind">--</div>
+        <div class="weather-unit">km/h</div>
+        <div class="weather-label">WIND SPEED</div>
+      </div>
+      <div class="weather-card">
+        <div class="weather-icon">☁️</div>
+        <div class="weather-val" id="clouds">--</div>
+        <div class="weather-unit">%</div>
+        <div class="weather-label">CLOUD COVER</div>
+      </div>
+      <div class="weather-card">
+        <div class="weather-icon">👁️</div>
+        <div class="weather-val" id="visibility">--</div>
+        <div class="weather-unit">km</div>
+        <div class="weather-label">VISIBILITY</div>
+      </div>
+    </div>
+
+    <!-- STATUS PANELS -->
+    <div class="grid-2">
+
+      <!-- FLOOD RISK -->
+      <div class="panel" id="flood-panel">
+        <div class="panel-label">🌊 FLOOD RISK INDEX</div>
+        <div class="panel-value" id="flood-level">--</div>
+        <div class="panel-sub" id="flood-sub">Checking Shilabati &amp; Kansai rivers...</div>
+        <div class="flood-bar-container">
+          <div class="flood-bar-labels">
+            <span>LOW</span><span>·</span><span>·</span><span>CRITICAL</span>
+          </div>
+          <div class="flood-bar-track">
+            <div class="flood-bar-fill" id="flood-bar" style="width:0%"></div>
+          </div>
+          <div class="flood-score-label">Risk score: <span id="flood-score">--</span>/100</div>
+        </div>
+      </div>
+
+      <!-- SKY / SATELLITE VISIBILITY -->
+      <div class="panel" id="sky-panel">
+        <div class="panel-label">🛰️ SATELLITE VISIBILITY</div>
+        <div class="panel-value" id="sky-val">--</div>
+        <div class="panel-sub" id="sky-sub">Checking cloud cover...</div>
+        <div class="status-row">
+          <div class="status-dot" id="sky-dot"></div>
+          <span id="sky-status" class="status-text">Calculating...</span>
+        </div>
+        <div class="ndvi-row">
+          <div class="ndvi-box">
+            <div class="ndvi-label">NDVI (vegetation)</div>
+            <div class="ndvi-val" id="ndvi-val">--</div>
+          </div>
+          <div class="ndvi-box">
+            <div class="ndvi-label">Water index</div>
+            <div class="ndvi-val" id="water-val">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="alert-panel">
+      <div class="alert-title">⚡ SITUATION ALERTS</div>
+      <div id="alerts-container">
+        <div class="alert-item info">
+          <div class="alert-icon">⏳</div>
+          <div>Fetching live conditions for Ghatal...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANGE DETECTION -->
+    <div class="panel">
+      <div class="panel-label">📅 CHANGE DETECTION — NDVI COMPARISON</div>
+      <div class="change-grid">
+        <div class="change-card">
+          <div class="change-card-header">
+            <span>6 MONTHS AGO</span>
+            <span class="tag-dry">DRY SEASON</span>
+          </div>
+          <canvas id="canvas-old" width="400" height="110"></canvas>
+          <div class="canvas-legend">🟩 Vegetation   🟦 Water   🟫 Dry land</div>
+        </div>
+        <div class="change-card">
+          <div class="change-card-header">
+            <span>CURRENT</span>
+            <span class="tag-now" id="today-label">LOADING...</span>
+          </div>
+          <canvas id="canvas-new" width="400" height="110"></canvas>
+          <div class="canvas-legend">🟩 Vegetation   🟦 Water   🟫 Dry land</div>
+        </div>
+      </div>
+      <div class="change-note">
+        ⚠️ Simulated NDVI visualization based on live weather data. Blue expansion = potential flood inundation. Real satellite data available via ESA Copernicus / Google Earth Engine API.
+      </div>
+    </div>
+
+
+    <!-- EARTHQUAKE PANEL -->
+    <div class="panel quake-panel" id="quake-panel">
+      <div class="panel-label">🌍 EARTHQUAKE MONITOR — 500 KM RADIUS · USGS REAL-TIME FEED</div>
+      <div class="quake-header-row">
+        <div>
+          <div class="quake-zone-badge">SEISMIC ZONE III · MODERATE RISK</div>
+          <div class="panel-sub" style="margin-top:6px">Ghatal, Paschim Medinipur — Garhmoyna-Khandaghosh Fault &amp; Pingla Fault nearby</div>
+        </div>
+        <div style="text-align:right">
+          <div id="quake-summary" style="font-size:13px;font-weight:600;color:var(--accent)">Loading...</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px">Updated: <span id="quake-updated">--</span></div>
+        </div>
+      </div>
+      <div class="quake-disclaimer">
+        ⚠️ <strong>Earthquake prediction is impossible</strong> — no technology can predict quakes before they happen.
+        This panel shows <strong>real earthquakes that already occurred</strong> near Ghatal (USGS data · no API key needed · free).
+      </div>
+      <div id="quake-list" class="quake-list">
+        <div class="alert-item info"><div class="alert-icon">⏳</div><div>Fetching USGS earthquake data...</div></div>
+      </div>
+    </div>
+
+    <!-- HOME SECURITY TIP -->
+    <div class="panel tip-panel">
+      <div class="panel-label">🏠 HOME SECURITY NOTE</div>
+      <p class="tip-text">
+        Satellites cannot see inside or directly monitor individual homes. For live home monitoring at your Ghatal house,
+        a <strong>WiFi IP camera</strong> (TP-Link Tapo C200 / Xiaomi Mi 360 — ₹1,500–3,000) connected to your home
+        router lets you watch a live video feed from Howrah on your phone via an app. This is the practical solution
+        for personal home security.
+      </p>
+      <div class="tip-links">
+        <a href="https://www.amazon.in/s?k=wifi+ip+camera+outdoor" target="_blank" class="tip-link">🛒 View cameras on Amazon India</a>
+      </div>
+    </div>
+
+
+    <!-- GEMINI AI AGENT PANEL -->
+    <div class="panel gemini-panel" id="gemini-panel">
+      <div class="panel-label">🤖 AI SITUATION ANALYST — POWERED BY GEMINI (FREE)</div>
+      <div class="gemini-setup" id="gemini-setup">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+          Add your free Gemini API key to get AI-powered situation analysis in <strong>English + Bengali</strong>.
+          Gemini reads all live data (weather, flood risk, earthquakes) and gives you a plain-language summary — like a local expert.
+        </p>
+        <div class="gemini-key-row">
+          <input type="password" id="gemini-key-input" placeholder="Paste your Gemini API key here..."
+            style="flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+            padding:9px 14px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none"/>
+          <button onclick="saveGeminiKey()" class="gemini-btn">Save & Analyse</button>
+        </div>
+        <div style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--muted)">
+          Get free key (no credit card): 
+          <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com/apikey</a>
+          · Key stored only in your browser · Never sent anywhere except Google
+        </div>
+      </div>
+      <div class="gemini-output" id="gemini-output" style="display:none">
+        <div class="gemini-response" id="gemini-response">
+          <div class="gemini-thinking">🤖 Gemini is analysing Ghatal conditions...</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <button onclick="runGeminiAnalysis()" class="gemini-btn">🔄 Re-analyse</button>
+          <button onclick="resetGeminiKey()" class="gemini-btn gemini-btn-muted">Change key</button>
+        </div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:6px">
+          Using Gemini 2.5 Flash (free tier) · Key stored in localStorage · Last run: <span id="gemini-time">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      DATA: OpenWeatherMap API · Leaflet + ESRI Satellite Tiles · ESA Sentinel-2 (simulated overlay) ·
+      Built with ❤️ for Ghatal, West Bengal · <a href="https://github.com" style="color:var(--accent)">Host free on GitHub Pages</a>
+    </div>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
